@@ -150,10 +150,10 @@
       color: #000000;
     }
     #a5Measure .a5-page { height: 209.5mm !important; }
-    /* Measure with ~12% bigger text than the real print: on Windows, printed text can come out wider
-       than the same text on screen, so pages get a little spare room */
-    #a5Measure .a5-table td, #a5Measure .a5-table th { font-size: 11.2pt !important; }
-    #a5Measure .a5-page p { font-size: 10pt !important; }
+    /* On Windows, printed text can come out wider than the same text on screen (seen on the shop PC),
+       so the measuring copy is made wider on purpose */
+    /* wider (not taller): spaced-out letters make wrapping show up in the measuring, while row heights stay exact */
+    #a5Measure .a5-table td, #a5Measure .a5-table th, #a5Measure .a5-page p { letter-spacing: 0.06em !important; }
     .a5-table tr { break-inside: avoid; page-break-inside: avoid; }
     /* Khmer needs taller line-height or stacked vowels overlap */
     .a5-page p { font-size: 9pt !important; line-height: 1.6 !important; margin: 0 !important; }
@@ -192,8 +192,8 @@
     .a5-table th:nth-child(3) { width: 12%; }
     .a5-table th:nth-child(5) { width: 13%; }
     .print-signature-block { flex-shrink: 0 !important; padding-top: 2mm !important; page-break-inside: avoid !important; }
-    /* ~2cm to sign, ending on a dotted signing line */
-    .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1.5px dotted #333333 !important; }
+    /* ~2cm to sign, ending on a solid signing line centred under each title */
+    .print-signature-block .h-14 { height: 20mm !important; width: 70% !important; margin: 0 auto !important; border-bottom: 1.2px solid #333333 !important; }
 
     /* ===== Phone layout: only screens under 640px wide. PC/tablet layout is untouched. ===== */
     .m-tab {
@@ -1823,8 +1823,8 @@
         const body = measure.querySelector('.a5-body');
         const table = measure.querySelector('table');
         const tbody = measure.querySelector('tbody');
-        // plus ~6mm spare on top of the bigger measuring text (see #a5Measure CSS)
-        const spare = 6 * 96 / 25.4;
+        // plus ~3mm spare on top of the wider measuring text (see #a5Measure CSS)
+        const spare = 3 * 96 / 25.4;
         const overflows = () => table.offsetHeight > body.clientHeight - spare;
 
         // Put each record on the current page while it still fits; a page always takes at least one record
