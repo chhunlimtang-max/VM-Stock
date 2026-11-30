@@ -123,64 +123,59 @@
         width: 100% !important;
         padding: 0 !important;
       }
-      /* one full A5 sheet per .a5-page; a hair under 210mm so rounding never spills a blank extra page */
-      .a5-page {
-        box-sizing: border-box !important;
-        height: 209.5mm !important;
-        padding: 6mm 8mm 12mm !important; /* extra bottom room: many printers can't print near the edge */
-        display: flex !important;
-        flex-direction: column !important;
-        overflow: hidden !important;
-        break-after: page;
-        page-break-after: always;
-      }
+      .a5-page { break-after: page; page-break-after: always; }
       .a5-page:last-child { break-after: auto; page-break-after: auto; }
-      /* Khmer needs taller line-height or stacked vowels overlap */
-      #a5PrintArea p { font-size: 10pt !important; line-height: 1.6 !important; margin: 0 !important; }
-      #a5PrintArea h2 { font-size: 16pt !important; line-height: 1.6 !important; margin: 0 !important; }
-      #a5PrintArea .print-header { padding-bottom: 1.5mm !important; margin-bottom: 2mm !important; }
-      .a5-table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-        margin-bottom: 3mm !important;
-      }
-      .a5-table th, .a5-table td {
-        padding: 2px 6px !important;
-        border: 1.5px solid #333333 !important; /* 1px lines vanish in shrunk print previews */
-        font-size: 12pt !important;
-        line-height: 1.5 !important;
-        /* every row stays one line so a fixed row count always fits: too-wide text ends in "…" instead of wrapping */
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-      }
-      .a5-table th { font-size: 11pt !important; }
-      /* the table area takes whatever room is left; if a page is ever too full, blank rows get cut, never the signatures */
-      .a5-body { flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
-      .print-signature-block { flex-shrink: 0 !important; }
-      /* same column widths on every page, like a printed form */
-      .a5-table { table-layout: fixed !important; }
-      .a5-table th:nth-child(1) { width: 8%; }
-      .a5-table th:nth-child(2) { width: 27%; }
-      .a5-table th:nth-child(3) { width: 14%; }
-      .a5-table th:nth-child(5) { width: 14%; }
-      .print-signature-block { padding-top: 2mm !important; } /* sits under .a5-body, so always at the page bottom */
-      /* ~2cm to sign, ending on a dotted signing line */
-      .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1.5px dotted #333333 !important; }
-      .a5-table th {
-        background-color: #f1f5f9 !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .print-signature-block {
-        page-break-inside: avoid !important;
-      }
+      #a5Measure { display: none !important; }
     }
     @media screen {
       #a5PrintArea {
         display: none;
       }
     }
+
+    /* A5 page layout. Deliberately outside @media print: printA5HistoryReport() first lays pages out
+       invisibly on screen (#a5Measure) to measure how many rows really fit with this browser's fonts. */
+    #a5Measure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
+    /* one full A5 sheet per .a5-page; a hair under 210mm so rounding never spills a blank extra page */
+    .a5-page {
+      box-sizing: border-box !important;
+      width: 148mm !important;
+      height: 209.5mm !important;
+      padding: 6mm 8mm 12mm !important; /* extra bottom room: many printers can't print near the edge */
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+      background: #ffffff;
+      color: #000000;
+    }
+    /* Khmer needs taller line-height or stacked vowels overlap */
+    .a5-page p { font-size: 10pt !important; line-height: 1.6 !important; margin: 0 !important; }
+    .a5-page h2 { font-size: 16pt !important; line-height: 1.6 !important; margin: 0 !important; }
+    .a5-page .print-header { padding-bottom: 1.5mm !important; margin-bottom: 2mm !important; }
+    /* the table area takes whatever room is left above the signatures */
+    .a5-body { flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
+    .a5-table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; }
+    .a5-table th, .a5-table td {
+      padding: 2px 6px !important;
+      border: 1.5px solid #333333 !important; /* 1px lines vanish in shrunk print previews */
+      font-size: 12pt !important;
+      line-height: 1.5 !important;
+      overflow-wrap: anywhere; /* long names/times wrap to a 2nd line; the row measuring accounts for it */
+    }
+    .a5-table th {
+      font-size: 11pt !important;
+      background-color: #f1f5f9 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    /* same column widths on every page, like a printed form */
+    .a5-table th:nth-child(1) { width: 8%; }
+    .a5-table th:nth-child(2) { width: 27%; }
+    .a5-table th:nth-child(3) { width: 14%; }
+    .a5-table th:nth-child(5) { width: 14%; }
+    .print-signature-block { flex-shrink: 0 !important; padding-top: 2mm !important; page-break-inside: avoid !important; }
+    /* ~2cm to sign, ending on a dotted signing line */
+    .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1.5px dotted #333333 !important; }
 
     /* ===== Phone layout: only screens under 640px wide. PC/tablet layout is untouched. ===== */
     .m-tab {
@@ -751,6 +746,8 @@
 
   <!-- DEDICATED A5 PRINT SHEET: printA5HistoryReport() fills it with one full page (header, table, signatures) per A5 sheet -->
   <div id="a5PrintArea"></div>
+  <!-- invisible copy of one page, used to measure how many rows fit before printing -->
+  <div id="a5Measure" aria-hidden="true"></div>
 
   <!-- MODAL: Stock In / Stock Out -->
   <div id="stockActionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden no-print">
@@ -1754,15 +1751,13 @@
       }
 
       // Like a printed invoice book: every A5 page repeats the heading, fills empty rows, signatures at the bottom.
-      // shortcut: fixed rows per A5 portrait page at 12pt, with ~1 row spare for wider fonts; lower it if long names wrap.
-      const ROWS_PER_PAGE = 15;
-      const pageCount = Math.ceil(filtered.length / ROWS_PER_PAGE);
+      // How many rows fit depends on this browser's fonts, so pages are laid out and measured before printing.
       const printedAt = new Date().toLocaleString('km-KH');
 
       const rowHtml = (h, number) => {
         const isIn = h.type === 'IN';
         const dateObj = h.timestamp ? new Date(h.timestamp) : new Date();
-        // short 24h form (22/11/26 19:31) so the column never wraps on A5
+        // short 24h form (22/11/26 19:31)
         const dateStr = dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
         return `
           <tr>
@@ -1774,17 +1769,12 @@
           </tr>`;
       };
       const blankRow = '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>';
-
-      const pages = [];
-      for (let p = 0; p < pageCount; p++) {
-        const slice = filtered.slice(p * ROWS_PER_PAGE, (p + 1) * ROWS_PER_PAGE);
-        const rows = slice.map((h, i) => rowHtml(h, p * ROWS_PER_PAGE + i + 1)).join('') + blankRow.repeat(ROWS_PER_PAGE - slice.length);
-        pages.push(`
+      const pageHtml = (rows, pageLabel) => `
           <div class="a5-page">
             <div class="print-header text-center border-b border-slate-300">
               <h2 class="font-bold tracking-wider text-slate-900">Veng Mouy Stock</h2>
               <p class="text-slate-500">កាលបរិច្ឆេទ & ម៉ោងបោះពុម្ព៖ ${printedAt}</p>
-              <p class="font-semibold text-slate-700">ចំនួនសរុប ${filtered.length} ប្រតិបត្តិការ · ទំព័រ ${p + 1}/${pageCount}</p>
+              <p class="font-semibold text-slate-700">ចំនួនសរុប ${filtered.length} ប្រតិបត្តិការ · ទំព័រ ${pageLabel}</p>
             </div>
             <div class="a5-body">
             <table class="w-full text-left a5-table">
@@ -1804,11 +1794,49 @@
               <div><p class="font-bold text-slate-800">អ្នករៀបចំរបាយការណ៍</p><div class="h-14"></div></div>
               <div><p class="font-bold text-slate-800">ប្រធានឃ្លាំង / ម្ចាស់ហាង</p><div class="h-14"></div></div>
             </div>
-          </div>`);
-      }
-      document.getElementById('a5PrintArea').innerHTML = pages.join('');
+          </div>`;
 
-      window.print();
+      // Wait for the Khmer web font so measuring uses the same letters that will print
+      const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      fontsReady.then(() => {
+        // One invisible page (widest page label) to fill row by row
+        const measure = document.getElementById('a5Measure');
+        measure.innerHTML = pageHtml('', `${filtered.length}/${filtered.length}`);
+        const body = measure.querySelector('.a5-body');
+        const table = measure.querySelector('table');
+        const tbody = measure.querySelector('tbody');
+        // keep ~6mm spare so small screen-vs-print rendering differences can never push a record off the page
+        const spare = 6 * 96 / 25.4;
+        const overflows = () => table.offsetHeight > body.clientHeight - spare;
+
+        // Put each record on the current page while it still fits; a page always takes at least one record
+        const pageRows = [[]];
+        filtered.forEach((h, i) => {
+          const html = rowHtml(h, i + 1);
+          tbody.insertAdjacentHTML('beforeend', html);
+          if (overflows() && pageRows[pageRows.length - 1].length > 0) {
+            tbody.innerHTML = html;
+            pageRows.push([]);
+          }
+          pageRows[pageRows.length - 1].push(html);
+        });
+
+        // Fill every page with blank rows down to the signatures
+        const pages = pageRows.map((rows, p) => {
+          tbody.innerHTML = rows.join('');
+          let blanks = 0;
+          while (blanks < 60) { // safety cap
+            tbody.insertAdjacentHTML('beforeend', blankRow);
+            if (overflows()) break;
+            blanks++;
+          }
+          return pageHtml(rows.join('') + blankRow.repeat(blanks), `${p + 1}/${pageRows.length}`);
+        });
+        measure.innerHTML = '';
+
+        document.getElementById('a5PrintArea').innerHTML = pages.join('');
+        window.print();
+      });
     };
 
     window.setCurrencyMode = function(mode) {
