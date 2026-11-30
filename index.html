@@ -146,21 +146,27 @@
       }
       .a5-table th, .a5-table td {
         padding: 2px 6px !important;
-        border: 1px solid #333333 !important;
+        border: 1.5px solid #333333 !important; /* 1px lines vanish in shrunk print previews */
         font-size: 12pt !important;
         line-height: 1.5 !important;
+        /* every row stays one line so a fixed row count always fits: too-wide text ends in "…" instead of wrapping */
         white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
       }
-      .a5-table td.print-wrap { white-space: normal !important; }
+      .a5-table th { font-size: 11pt !important; }
+      /* the table area takes whatever room is left; if a page is ever too full, blank rows get cut, never the signatures */
+      .a5-body { flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
+      .print-signature-block { flex-shrink: 0 !important; }
       /* same column widths on every page, like a printed form */
       .a5-table { table-layout: fixed !important; }
       .a5-table th:nth-child(1) { width: 8%; }
-      .a5-table th:nth-child(2) { width: 26%; }
-      .a5-table th:nth-child(3) { width: 12%; }
+      .a5-table th:nth-child(2) { width: 27%; }
+      .a5-table th:nth-child(3) { width: 14%; }
       .a5-table th:nth-child(5) { width: 14%; }
-      .print-signature-block { padding-top: 2mm !important; margin-top: auto !important; } /* pinned to the bottom of the page */
+      .print-signature-block { padding-top: 2mm !important; } /* sits under .a5-body, so always at the page bottom */
       /* ~2cm to sign, ending on a dotted signing line */
-      .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1px dotted #333333 !important; }
+      .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1.5px dotted #333333 !important; }
       .a5-table th {
         background-color: #f1f5f9 !important;
         -webkit-print-color-adjust: exact !important;
@@ -1748,8 +1754,8 @@
       }
 
       // Like a printed invoice book: every A5 page repeats the heading, fills empty rows, signatures at the bottom.
-      // shortcut: fixed rows per A5 portrait page at 12pt when names stay on one line; lower it if long names wrap.
-      const ROWS_PER_PAGE = 16;
+      // shortcut: fixed rows per A5 portrait page at 12pt, with ~1 row spare for wider fonts; lower it if long names wrap.
+      const ROWS_PER_PAGE = 15;
       const pageCount = Math.ceil(filtered.length / ROWS_PER_PAGE);
       const printedAt = new Date().toLocaleString('km-KH');
 
@@ -1763,7 +1769,7 @@
             <td class="text-center font-bold">${number}</td>
             <td>${dateStr}</td>
             <td class="font-bold ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${isIn ? 'នាំចូល' : 'នាំចេញ'}</td>
-            <td class="font-bold print-wrap">${escapeHtml(h.itemName || 'ទំនិញ')}</td>
+            <td class="font-bold">${escapeHtml(h.itemName || 'ទំនិញ')}</td>
             <td class="text-center font-bold">${Number(h.quantity || 0).toLocaleString()} ${escapeHtml(h.unit || '')}</td>
           </tr>`;
       };
@@ -1778,8 +1784,9 @@
             <div class="print-header text-center border-b border-slate-300">
               <h2 class="font-bold tracking-wider text-slate-900">Veng Mouy Stock</h2>
               <p class="text-slate-500">កាលបរិច្ឆេទ & ម៉ោងបោះពុម្ព៖ ${printedAt}</p>
-              <p class="font-semibold text-slate-700">ជួរទិន្នន័យ៖ កំណត់ត្រាដែលបានជ្រើសរើស (ចំនួនសរុប ${filtered.length} ប្រតិបត្តិការ) · ទំព័រ ${p + 1}/${pageCount}</p>
+              <p class="font-semibold text-slate-700">ចំនួនសរុប ${filtered.length} ប្រតិបត្តិការ · ទំព័រ ${p + 1}/${pageCount}</p>
             </div>
+            <div class="a5-body">
             <table class="w-full text-left a5-table">
               <thead>
                 <tr>
@@ -1792,6 +1799,7 @@
               </thead>
               <tbody>${rows}</tbody>
             </table>
+            </div>
             <div class="grid grid-cols-2 text-center print-signature-block">
               <div><p class="font-bold text-slate-800">អ្នករៀបចំរបាយការណ៍</p><div class="h-14"></div></div>
               <div><p class="font-bold text-slate-800">ប្រធានឃ្លាំង / ម្ចាស់ហាង</p><div class="h-14"></div></div>
