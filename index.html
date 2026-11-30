@@ -259,9 +259,9 @@
             <span id="syncText" class="hidden lg:inline">Cloud Sync រួចរាល់</span>
           </button>
 
-          <button onclick="openItemModal()" title="បន្ថែមទំនិញថ្មី" aria-label="បន្ថែមទំនិញថ្មី" class="hidden sm:inline-flex items-center justify-center px-3.5 sm:px-5 py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm sm:text-base font-bold rounded-2xl shadow-md shadow-blue-600/30 transition">
+          <button onclick="openItemModal()" title="បង្កើតទំនិញថ្មី" aria-label="បង្កើតទំនិញថ្មី" class="hidden sm:inline-flex items-center justify-center px-3.5 sm:px-5 py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm sm:text-base font-bold rounded-2xl shadow-md shadow-blue-600/30 transition">
             <i class="fa-solid fa-plus text-lg sm:mr-2"></i>
-            <span class="hidden sm:inline">បន្ថែមទំនិញថ្មី</span>
+            <span class="hidden sm:inline">បង្កើតទំនិញថ្មី</span>
           </button>
           <button onclick="openStockModal('IN')" title="ស្តុកចូល (+)" aria-label="ស្តុកចូល" class="hidden sm:inline-flex items-center justify-center px-3.5 sm:px-5 py-2.5 sm:py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm sm:text-base font-bold rounded-2xl shadow-md shadow-emerald-600/30 transition">
             <i class="fa-solid fa-circle-plus text-lg mr-1.5 sm:mr-2"></i>
@@ -395,7 +395,7 @@
             <div class="flex items-center">
               <button onclick="openItemModal()" class="w-full lg:w-auto inline-flex items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-base font-bold rounded-xl shadow-sm transition whitespace-nowrap">
                 <i class="fa-solid fa-plus text-lg mr-2"></i>
-                <span>បន្ថែមទំនិញថ្មី</span>
+                <span>បង្កើតទំនិញថ្មី</span>
               </button>
             </div>
           </div>
@@ -428,7 +428,7 @@
         <div id="noItemsFound" class="hidden py-14 text-center text-slate-500">
           <i class="fa-solid fa-box-open text-5xl text-slate-300 dark:text-slate-600 mb-3"></i>
           <p class="font-bold text-lg text-slate-700 dark:text-slate-300">មិនមានទំនិញស្របតាមការស្វែងរកទេ</p>
-          <p class="text-sm text-slate-400 mt-1">សូមសាកល្បងស្វែងរកពាក្យផ្សេង ឬចុចបន្ថែមទំនិញថ្មី។</p>
+          <p class="text-sm text-slate-400 mt-1">សូមសាកល្បងស្វែងរកពាក្យផ្សេង ឬចុចបង្កើតទំនិញថ្មី។</p>
         </div>
 
         <div id="itemsPaginationBar" class="px-5 py-3.5 bg-slate-50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-600 dark:text-slate-400 no-print">
@@ -846,7 +846,7 @@
       <div class="px-6 py-4.5 bg-blue-600 text-white flex justify-between items-center">
         <h3 id="itemModalTitle" class="font-bold text-xl flex items-center space-x-2">
           <i class="fa-solid fa-box-archive"></i>
-          <span>បន្ថែមទំនិញថ្មីទៅក្នុងស្តុក</span>
+          <span>បង្កើតទំនិញថ្មីទៅក្នុងស្តុក</span>
         </h3>
         <button onclick="closeItemModal()" class="text-white/80 hover:text-white text-2xl">
           <i class="fa-solid fa-xmark"></i>
@@ -1047,11 +1047,31 @@
         .trim();
     }
 
+    // Khmer has no spaces between words, so "កញ្ច្រែងកង់8បៃតង" must still find "កញ្ច្រែងជ័រធ្លុះកង់8បៃតង".
+    // Typed text is split into Khmer and non-Khmer pieces ("កង់8បៃតង" -> កង់ | 8 | បៃតង); numbers/Latin stay
+    // exact ("6048/60"). A Khmer piece matches if it appears as typed, or if its syllables appear in the same
+    // order with other words in between. (Browsers' built-in word splitter has no Khmer dictionary in Chrome.)
+    const KHMER_RUN = /[ក-៿᧠-᧿]+|[^ក-៿᧠-᧿]+/g;
+    const KHMER_SYLLABLE = /[ក-ឳ](?:្[ក-ឳ]|[឴-៑៓៝])*/g;
+
+    // shortcut: pieces of 1-2 syllables must match exactly (e.g. "កង" would otherwise hit 65 of 126 items);
+    // revisit if short searches need to skip words too.
+    function khmerSyllablesInOrder(source, term) {
+      const syllables = term.match(KHMER_SYLLABLE);
+      if (!syllables || syllables.length < 3) return false;
+      let pos = 0;
+      for (const syl of syllables) {
+        const at = source.indexOf(syl, pos);
+        if (at < 0) return false;
+        pos = at + syl.length;
+      }
+      return true;
+    }
+
     function smartMatch(sourceText, query) {
       const normSource = smartNormalize(sourceText);
-      const terms = smartNormalize(query).split(/\s+/).filter(Boolean);
-      if (terms.length === 0) return true;
-      return terms.every(term => normSource.includes(term));
+      const terms = smartNormalize(query).split(/\s+/).filter(Boolean).flatMap(w => w.match(KHMER_RUN) || []);
+      return terms.every(term => normSource.includes(term) || khmerSyllablesInOrder(normSource, term));
     }
 
     function formatMoney(amount, currency = 'USD') {
@@ -1987,7 +2007,7 @@
         populateUnitSelects(item.unit || 'កេស');
         setCurrencyMode(item.currency || 'USD');
       } else {
-        title.innerHTML = '<i class="fa-solid fa-box-archive mr-2"></i><span>បន្ថែមទំនិញថ្មីទៅក្នុងស្តុក</span>';
+        title.innerHTML = '<i class="fa-solid fa-box-archive mr-2"></i><span>បង្កើតទំនិញថ្មីទៅក្នុងស្តុក</span>';
         document.getElementById('itemForm').reset();
         document.getElementById('itemIdInput').value = '';
         document.getElementById('itemInitialQtyInput').value = '0';
@@ -2047,7 +2067,7 @@
           await db.ref('items').push(payload);
         }
         closeItemModal();
-        showToast(id ? 'បានកែប្រែទំនិញរួចរាល់' : 'បានបន្ថែមទំនិញថ្មីជោគជ័យ', 'success');
+        showToast(id ? 'បានកែប្រែទំនិញរួចរាល់' : 'បានបង្កើតទំនិញថ្មីជោគជ័យ', 'success');
       } catch (err) {
         showToast('មានបញ្ហាក្នុងការរក្សាទុក', 'error');
       }
