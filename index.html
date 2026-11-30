@@ -136,43 +136,61 @@
     /* A5 page layout. Deliberately outside @media print: printA5HistoryReport() first lays pages out
        invisibly on screen (#a5Measure) to measure how many rows really fit with this browser's fonts. */
     #a5Measure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
-    /* one full A5 sheet per .a5-page; a hair under 210mm so rounding never spills a blank extra page */
+    /* one full A5 sheet per .a5-page; a hair under 210mm so rounding never spills a blank extra page.
+       min-height (not height): if a page ever prints taller than measured, it runs onto another sheet
+       instead of hiding rows */
     .a5-page {
       box-sizing: border-box !important;
       width: 148mm !important;
-      height: 209.5mm !important;
+      min-height: 209.5mm !important;
       padding: 6mm 8mm 12mm !important; /* extra bottom room: many printers can't print near the edge */
       display: flex !important;
       flex-direction: column !important;
-      overflow: hidden !important;
       background: #ffffff;
       color: #000000;
     }
+    #a5Measure .a5-page { height: 209.5mm !important; }
+    /* Measure with ~12% bigger text than the real print: on Windows, printed text can come out wider
+       than the same text on screen, so pages get a little spare room */
+    #a5Measure .a5-table td, #a5Measure .a5-table th { font-size: 11.2pt !important; }
+    #a5Measure .a5-page p { font-size: 10pt !important; }
+    .a5-table tr { break-inside: avoid; page-break-inside: avoid; }
     /* Khmer needs taller line-height or stacked vowels overlap */
-    .a5-page p { font-size: 10pt !important; line-height: 1.6 !important; margin: 0 !important; }
-    .a5-page h2 { font-size: 16pt !important; line-height: 1.6 !important; margin: 0 !important; }
+    .a5-page p { font-size: 9pt !important; line-height: 1.6 !important; margin: 0 !important; }
+    .a5-page h2 { font-size: 14pt !important; line-height: 1.5 !important; margin: 0 !important; }
     .a5-page .print-header { padding-bottom: 1.5mm !important; margin-bottom: 2mm !important; }
     /* the table area takes whatever room is left above the signatures */
-    .a5-body { flex: 1 1 auto !important; min-height: 0 !important; overflow: hidden !important; }
-    .a5-table { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; }
+    .a5-body { flex: 1 1 auto !important; min-height: 0 !important; }
+    /* styled like the shop's i4b invoices: ~10pt text, solid column lines, dotted lines between rows */
+    .a5-table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      table-layout: fixed !important;
+      border: 1.2px solid #333333 !important;
+    }
     .a5-table th, .a5-table td {
-      padding: 2px 6px !important;
-      border: 1.5px solid #333333 !important; /* 1px lines vanish in shrunk print previews */
-      font-size: 12pt !important;
-      line-height: 1.5 !important;
+      padding: 1px 4px !important;
+      border-left: 1.2px solid #333333 !important;
+      border-right: 1.2px solid #333333 !important;
+      border-top: 1px dotted #555555 !important;
+      border-bottom: 1px dotted #555555 !important;
+      font-size: 10pt !important;
+      line-height: 1.45 !important;
       overflow-wrap: anywhere; /* long names/times wrap to a 2nd line; the row measuring accounts for it */
     }
     .a5-table th {
-      font-size: 11pt !important;
+      font-weight: 700 !important;
+      text-align: center !important;
+      border-bottom: 1.2px solid #333333 !important;
       background-color: #f1f5f9 !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
     /* same column widths on every page, like a printed form */
-    .a5-table th:nth-child(1) { width: 8%; }
-    .a5-table th:nth-child(2) { width: 27%; }
-    .a5-table th:nth-child(3) { width: 14%; }
-    .a5-table th:nth-child(5) { width: 14%; }
+    .a5-table th:nth-child(1) { width: 7%; }
+    .a5-table th:nth-child(2) { width: 25%; }
+    .a5-table th:nth-child(3) { width: 12%; }
+    .a5-table th:nth-child(5) { width: 13%; }
     .print-signature-block { flex-shrink: 0 !important; padding-top: 2mm !important; page-break-inside: avoid !important; }
     /* ~2cm to sign, ending on a dotted signing line */
     .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1.5px dotted #333333 !important; }
@@ -1805,7 +1823,7 @@
         const body = measure.querySelector('.a5-body');
         const table = measure.querySelector('table');
         const tbody = measure.querySelector('tbody');
-        // keep ~6mm spare so small screen-vs-print rendering differences can never push a record off the page
+        // plus ~6mm spare on top of the bigger measuring text (see #a5Measure CSS)
         const spare = 6 * 96 / 25.4;
         const overflows = () => table.offsetHeight > body.clientHeight - spare;
 
