@@ -92,9 +92,9 @@
       border-color: #991b1b;
     }
 
-    /* Fixed A5 Landscape Print Rules */
+    /* Fixed A5 Portrait Print Rules */
     @page {
-      size: A5 landscape;
+      size: A5 portrait;
       margin: 0; /* zero margin also hides the browser's own header/footer (title, URL, date) */
     }
     @media print {
@@ -121,9 +121,20 @@
       #a5PrintArea {
         display: block !important;
         width: 100% !important;
-        padding: 6mm 8mm !important;
-        page-break-after: avoid !important;
+        padding: 0 !important;
       }
+      /* one full A5 sheet per .a5-page; a hair under 210mm so rounding never spills a blank extra page */
+      .a5-page {
+        box-sizing: border-box !important;
+        height: 209.5mm !important;
+        padding: 6mm 8mm 12mm !important; /* extra bottom room: many printers can't print near the edge */
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        break-after: page;
+        page-break-after: always;
+      }
+      .a5-page:last-child { break-after: auto; page-break-after: auto; }
       /* Khmer needs taller line-height or stacked vowels overlap */
       #a5PrintArea p { font-size: 10pt !important; line-height: 1.6 !important; margin: 0 !important; }
       #a5PrintArea h2 { font-size: 16pt !important; line-height: 1.6 !important; margin: 0 !important; }
@@ -136,13 +147,20 @@
       .a5-table th, .a5-table td {
         padding: 2px 6px !important;
         border: 1px solid #333333 !important;
-        font-size: 13pt !important;
+        font-size: 12pt !important;
         line-height: 1.5 !important;
         white-space: nowrap !important;
       }
       .a5-table td.print-wrap { white-space: normal !important; }
-      .print-signature-block { padding-top: 2mm !important; margin-top: 2mm !important; }
-      .print-signature-block .h-14 { height: 9mm !important; }
+      /* same column widths on every page, like a printed form */
+      .a5-table { table-layout: fixed !important; }
+      .a5-table th:nth-child(1) { width: 8%; }
+      .a5-table th:nth-child(2) { width: 26%; }
+      .a5-table th:nth-child(3) { width: 12%; }
+      .a5-table th:nth-child(5) { width: 14%; }
+      .print-signature-block { padding-top: 2mm !important; margin-top: auto !important; } /* pinned to the bottom of the page */
+      /* ~2cm to sign, ending on a dotted signing line */
+      .print-signature-block .h-14 { height: 20mm !important; margin: 0 8mm !important; border-bottom: 1px dotted #333333 !important; }
       .a5-table th {
         background-color: #f1f5f9 !important;
         -webkit-print-color-adjust: exact !important;
@@ -725,38 +743,8 @@
 
   </main>
 
-  <!-- DEDICATED A5 PRINT SHEET -->
-  <div id="a5PrintArea" class="p-4">
-    <div class="print-header text-center pb-3 border-b border-slate-300 mb-3">
-      <h2 class="text-xl font-bold tracking-wider text-slate-900">Veng Mouy Stock</h2>
-      <p id="printGeneratedTime" class="text-xs text-slate-500 mt-0.5"></p>
-      <p id="printRangeNotice" class="text-xs font-semibold text-slate-700 mt-0.5"></p>
-    </div>
-
-    <table class="w-full text-left border-collapse text-xs a5-table mb-6">
-      <thead>
-        <tr class="bg-slate-100 text-slate-800">
-          <th class="py-1.5 px-2 border">ល.រ</th>
-          <th class="py-1.5 px-2 border">កាលបរិច្ឆេទ & ម៉ោង</th>
-          <th class="py-1.5 px-2 border">ប្រភេទ</th>
-          <th class="py-1.5 px-2 border">ឈ្មោះទំនិញ</th>
-          <th class="py-1.5 px-2 border text-center">ចំនួន</th>
-        </tr>
-      </thead>
-      <tbody id="a5PrintTableBody"></tbody>
-    </table>
-
-    <div class="grid grid-cols-2 text-center text-xs pt-4 mt-6 border-t border-slate-200 print-signature-block">
-      <div>
-        <p class="font-bold text-slate-800">អ្នករៀបចំរបាយការណ៍</p>
-        <div class="h-14"></div>
-      </div>
-      <div>
-        <p class="font-bold text-slate-800">ប្រធានឃ្លាំង / ម្ចាស់ហាង</p>
-        <div class="h-14"></div>
-      </div>
-    </div>
-  </div>
+  <!-- DEDICATED A5 PRINT SHEET: printA5HistoryReport() fills it with one full page (header, table, signatures) per A5 sheet -->
+  <div id="a5PrintArea"></div>
 
   <!-- MODAL: Stock In / Stock Out -->
   <div id="stockActionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden no-print">
@@ -1759,27 +1747,58 @@
         return;
       }
 
-      document.getElementById('printGeneratedTime').innerText = `កាលបរិច្ឆេទ & ម៉ោងបោះពុម្ព៖ ${new Date().toLocaleString('km-KH')}`;
-      document.getElementById('printRangeNotice').innerText = `ជួរទិន្នន័យ៖ កំណត់ត្រាដែលបានជ្រើសរើស (ចំនួនសរុប ${filtered.length} ប្រតិបត្តិការ)`;
+      // Like a printed invoice book: every A5 page repeats the heading, fills empty rows, signatures at the bottom.
+      // shortcut: fixed rows per A5 portrait page at 12pt when names stay on one line; lower it if long names wrap.
+      const ROWS_PER_PAGE = 16;
+      const pageCount = Math.ceil(filtered.length / ROWS_PER_PAGE);
+      const printedAt = new Date().toLocaleString('km-KH');
 
-      const printTbody = document.getElementById('a5PrintTableBody');
-      printTbody.innerHTML = filtered.map((h, index) => {
+      const rowHtml = (h, number) => {
         const isIn = h.type === 'IN';
         const dateObj = h.timestamp ? new Date(h.timestamp) : new Date();
         // short 24h form (22/11/26 19:31) so the column never wraps on A5
         const dateStr = dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        const qty = Number(h.quantity || 0);
-
         return `
           <tr>
-            <td class="text-center font-bold">${index + 1}</td>
+            <td class="text-center font-bold">${number}</td>
             <td>${dateStr}</td>
             <td class="font-bold ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${isIn ? 'នាំចូល' : 'នាំចេញ'}</td>
             <td class="font-bold print-wrap">${escapeHtml(h.itemName || 'ទំនិញ')}</td>
-            <td class="text-center font-bold">${qty.toLocaleString()} ${escapeHtml(h.unit || '')}</td>
-          </tr>
-        `;
-      }).join('');
+            <td class="text-center font-bold">${Number(h.quantity || 0).toLocaleString()} ${escapeHtml(h.unit || '')}</td>
+          </tr>`;
+      };
+      const blankRow = '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>';
+
+      const pages = [];
+      for (let p = 0; p < pageCount; p++) {
+        const slice = filtered.slice(p * ROWS_PER_PAGE, (p + 1) * ROWS_PER_PAGE);
+        const rows = slice.map((h, i) => rowHtml(h, p * ROWS_PER_PAGE + i + 1)).join('') + blankRow.repeat(ROWS_PER_PAGE - slice.length);
+        pages.push(`
+          <div class="a5-page">
+            <div class="print-header text-center border-b border-slate-300">
+              <h2 class="font-bold tracking-wider text-slate-900">Veng Mouy Stock</h2>
+              <p class="text-slate-500">កាលបរិច្ឆេទ & ម៉ោងបោះពុម្ព៖ ${printedAt}</p>
+              <p class="font-semibold text-slate-700">ជួរទិន្នន័យ៖ កំណត់ត្រាដែលបានជ្រើសរើស (ចំនួនសរុប ${filtered.length} ប្រតិបត្តិការ) · ទំព័រ ${p + 1}/${pageCount}</p>
+            </div>
+            <table class="w-full text-left a5-table">
+              <thead>
+                <tr>
+                  <th>ល.រ</th>
+                  <th>កាលបរិច្ឆេទ & ម៉ោង</th>
+                  <th>ប្រភេទ</th>
+                  <th>ឈ្មោះទំនិញ</th>
+                  <th class="text-center">ចំនួន</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="grid grid-cols-2 text-center print-signature-block">
+              <div><p class="font-bold text-slate-800">អ្នករៀបចំរបាយការណ៍</p><div class="h-14"></div></div>
+              <div><p class="font-bold text-slate-800">ប្រធានឃ្លាំង / ម្ចាស់ហាង</p><div class="h-14"></div></div>
+            </div>
+          </div>`);
+      }
+      document.getElementById('a5PrintArea').innerHTML = pages.join('');
 
       window.print();
     };
