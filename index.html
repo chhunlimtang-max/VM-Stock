@@ -763,9 +763,11 @@
   </main>
 
   <!-- DEDICATED A5 PRINT SHEET: printA5HistoryReport() fills it with one full page (header, table, signatures) per A5 sheet -->
-  <div id="a5PrintArea"></div>
+  <!-- lang="en": Firefox applies a per-language minimum font size (the shop PC has 18px for Khmer),
+       which blew the 10pt print text up and left ~7 rows per page. The font is set explicitly, so Khmer still renders the same. -->
+  <div id="a5PrintArea" lang="en"></div>
   <!-- invisible copy of one page, used to measure how many rows fit before printing -->
-  <div id="a5Measure" aria-hidden="true"></div>
+  <div id="a5Measure" lang="en" aria-hidden="true"></div>
 
   <!-- MODAL: Stock In / Stock Out -->
   <div id="stockActionModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden no-print">
