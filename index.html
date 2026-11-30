@@ -125,8 +125,8 @@
         page-break-after: avoid !important;
       }
       /* Khmer needs taller line-height or stacked vowels overlap */
-      #a5PrintArea p { font-size: 7.5pt !important; line-height: 1.6 !important; margin: 0 !important; }
-      #a5PrintArea h2 { font-size: 11pt !important; line-height: 1.6 !important; margin: 0 !important; }
+      #a5PrintArea p { font-size: 10pt !important; line-height: 1.6 !important; margin: 0 !important; }
+      #a5PrintArea h2 { font-size: 16pt !important; line-height: 1.6 !important; margin: 0 !important; }
       #a5PrintArea .print-header { padding-bottom: 1.5mm !important; margin-bottom: 2mm !important; }
       .a5-table {
         width: 100% !important;
@@ -134,9 +134,9 @@
         margin-bottom: 3mm !important;
       }
       .a5-table th, .a5-table td {
-        padding: 1px 4px !important;
+        padding: 2px 6px !important;
         border: 1px solid #333333 !important;
-        font-size: 8pt !important;
+        font-size: 13pt !important;
         line-height: 1.5 !important;
         white-space: nowrap !important;
       }
@@ -741,9 +741,6 @@
           <th class="py-1.5 px-2 border">ប្រភេទ</th>
           <th class="py-1.5 px-2 border">ឈ្មោះទំនិញ</th>
           <th class="py-1.5 px-2 border text-center">ចំនួន</th>
-          <th class="py-1.5 px-2 border text-right">តម្លៃរាយ</th>
-          <th class="py-1.5 px-2 border text-right">សរុប</th>
-          <th class="py-1.5 px-2 border">សម្គាល់</th>
         </tr>
       </thead>
       <tbody id="a5PrintTableBody"></tbody>
@@ -753,12 +750,10 @@
       <div>
         <p class="font-bold text-slate-800">អ្នករៀបចំរបាយការណ៍</p>
         <div class="h-14"></div>
-        <p class="text-slate-500">(ហត្ថលេខា និងឈ្មោះ)</p>
       </div>
       <div>
         <p class="font-bold text-slate-800">ប្រធានឃ្លាំង / ម្ចាស់ហាង</p>
         <div class="h-14"></div>
-        <p class="text-slate-500">(ហត្ថលេខា និងឈ្មោះ)</p>
       </div>
     </div>
   </div>
@@ -1773,9 +1768,7 @@
         const dateObj = h.timestamp ? new Date(h.timestamp) : new Date();
         // short 24h form (22/11/26 19:31) so the column never wraps on A5
         const dateStr = dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-        const unitPrice = Number(h.unitPrice || 0);
         const qty = Number(h.quantity || 0);
-        const curr = h.currency || 'USD';
 
         return `
           <tr>
@@ -1784,9 +1777,6 @@
             <td class="font-bold ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${isIn ? 'នាំចូល' : 'នាំចេញ'}</td>
             <td class="font-bold print-wrap">${escapeHtml(h.itemName || 'ទំនិញ')}</td>
             <td class="text-center font-bold">${qty.toLocaleString()} ${escapeHtml(h.unit || '')}</td>
-            <td class="text-right">${formatMoney(unitPrice, curr)}</td>
-            <td class="text-right font-bold">${formatMoney(unitPrice * qty, curr)}</td>
-            <td class="print-wrap">${escapeHtml(h.note || '-')}</td>
           </tr>
         `;
       }).join('');
