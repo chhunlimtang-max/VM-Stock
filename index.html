@@ -1573,6 +1573,12 @@
       return localDateKey(d);
     }
 
+    // Current item name (so renames show in history); falls back to the name saved on the record if the item was deleted
+    function historyItemName(h) {
+      const item = window.appState.items.find(i => i.id === h.itemId);
+      return item ? item.name : (h.itemName || '');
+    }
+
     // History list after search/type/date filters, newest first
     function getFilteredHistory() {
       const search = (document.getElementById('historySearchInput')?.value || '').trim();
@@ -1580,8 +1586,7 @@
       const dateFilter = parseHistoryDateFilter(document.getElementById('historyDateFilter')?.value);
 
       const filtered = window.appState.history.filter(h => {
-        const item = window.appState.items.find(i => i.id === h.itemId);
-        const itemName = item ? item.name : (h.itemName || '');
+        const itemName = historyItemName(h);
         const note = h.note || '';
         const historyBlob = `${itemName} ${note}`;
         
@@ -1661,7 +1666,7 @@
                 ${isIn ? 'នាំចូល (In)' : 'នាំចេញ (Out)'}
               </span>
             </td>
-            <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${escapeHtml(h.itemName || 'ទំនិញ')}</td>
+            <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${escapeHtml(historyItemName(h) || 'ទំនិញ')}</td>
             <td class="py-3 px-4 text-center font-bold ${isIn ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}">
               ${isIn ? '+' : '-'}${qty.toLocaleString()} <span class="text-xs text-slate-400 font-normal">${escapeHtml(h.unit || '')}</span>
             </td>
@@ -1784,7 +1789,7 @@
             <td class="text-center font-bold">${number}</td>
             <td>${dateStr}</td>
             <td class="font-bold ${isIn ? 'text-emerald-700' : 'text-amber-700'}">${isIn ? 'នាំចូល' : 'នាំចេញ'}</td>
-            <td class="font-bold">${escapeHtml(h.itemName || 'ទំនិញ')}</td>
+            <td class="font-bold">${escapeHtml(historyItemName(h) || 'ទំនិញ')}</td>
             <td class="text-center font-bold">${Number(h.quantity || 0).toLocaleString()} ${escapeHtml(h.unit || '')}</td>
           </tr>`;
       };
@@ -2125,11 +2130,28 @@
         updatedAt: Date.now()
       };
 
+      // Same name ignoring case and extra spaces counts as a duplicate (renaming an item to itself is fine)
+      const norm = s => (s || '').toLowerCase().replace(/\s+/g, '');
+      const dup = window.appState.items.find(i => i.id !== id && norm(i.name) === norm(payload.name));
+      if (dup) {
+        showToast(`ទំនិញ "${escapeHtml(dup.name)}" មានរួចហើយ`, 'error');
+        return;
+      }
+
       try {
         if (id) {
           await db.ref('items/' + id).update(payload);
         } else {
-          await db.ref('items').push(payload);
+          // New item and its starting-stock history row in one atomic write
+          const newId = db.ref('items').push().key;
+          const updates = { ['items/' + newId]: payload };
+          if (payload.quantity > 0) {
+            updates['history/' + db.ref('history').push().key] = {
+              itemId: newId, itemName: payload.name, type: 'IN', quantity: payload.quantity, unit: payload.unit,
+              unitPrice: payload.costPrice, currency: payload.currency, timestamp: new Date().toISOString(), note: 'ស្តុកដំបូង'
+            };
+          }
+          await db.ref().update(updates);
         }
         closeItemModal();
         showToast(id ? 'បានកែប្រែទំនិញរួចរាល់' : 'បានបង្កើតទំនិញថ្មីជោគជ័យ', 'success');
