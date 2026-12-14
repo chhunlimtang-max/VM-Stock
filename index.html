@@ -141,20 +141,23 @@
     /* A5 page layout. Deliberately outside @media print: printA5HistoryReport() first lays pages out
        invisibly on screen (#a5Measure) to measure how many rows really fit with this browser's fonts. */
     #a5Measure { position: absolute; left: -10000px; top: 0; visibility: hidden; }
-    /* one full A5 sheet per .a5-page; a hair under 210mm so rounding never spills a blank extra page.
+    /* One .a5-page per A5 sheet (148x210mm), kept ~13mm smaller on every side: Pale Moon ignores
+       "@page margin: 0" and adds its own 0.5in margins plus the printer's, and a page taller than what is
+       left made it print a blank sheet first. @page stays margin 0 so other browsers print no URL/date.
        min-height (not height): if a page ever prints taller than measured, it runs onto another sheet
        instead of hiding rows */
     .a5-page {
       box-sizing: border-box !important;
-      width: 148mm !important;
-      min-height: 209.5mm !important;
-      padding: 6mm 8mm 12mm !important; /* extra bottom room: many printers can't print near the edge */
+      width: 122mm !important;
+      min-height: 180mm !important;
+      margin: 0 auto !important; /* centred across the sheet where the browser gives no margin */
+      padding: 6mm 2mm 2mm !important; /* top room: with no browser margin, printers can't print right at the edge */
       display: flex !important;
       flex-direction: column !important;
       background: #ffffff;
       color: #000000;
     }
-    #a5Measure .a5-page { height: 209.5mm !important; }
+    #a5Measure .a5-page { height: 180mm !important; }
     /* On Windows, printed text can come out wider than the same text on screen (seen on the shop PC),
        so the measuring copy is made wider on purpose */
     /* wider (not taller): spaced-out letters make wrapping show up in the measuring, while row heights stay exact */
