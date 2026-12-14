@@ -123,9 +123,14 @@
         width: 100% !important;
         padding: 0 !important;
       }
-      .a5-page { break-after: page; page-break-after: always; }
+      /* Pale Moon (older Gecko) can't split a tall flex box across sheets: it pushed the whole page onto
+         sheet 2 and left sheet 1 blank. On paper a plain block is enough, because blank rows already fill
+         the table down to the signatures (the flex layout is only needed for measuring on screen). */
+      .a5-page { display: block !important; min-height: 0 !important; break-after: page; page-break-after: always; }
       .a5-page:last-child { break-after: auto; page-break-after: auto; }
       #a5Measure { display: none !important; }
+      /* black and white only: no grey header shading, all lines pure black */
+      #a5PrintArea, #a5PrintArea * { color: #000 !important; background: #fff !important; border-color: #000 !important; }
     }
     @media screen {
       #a5PrintArea {
